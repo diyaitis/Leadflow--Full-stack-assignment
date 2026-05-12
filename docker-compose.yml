@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_PATH=/app/data/leadflow.db
+      - CLIENT_URL=http://localhost:3001
+    volumes:
+      - leadflow-data:/app/data
+    networks:
+      - leadflow
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:80"
+    environment:
+      - VITE_API_URL=http://localhost:3000
+    networks:
+      - leadflow
+    depends_on:
+      - backend
+
+volumes:
+  leadflow-data:
+
+networks:
+  leadflow:
+    driver: bridge
