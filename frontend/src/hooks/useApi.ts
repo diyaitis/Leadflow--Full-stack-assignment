@@ -90,3 +90,21 @@ export async function createDiscussion(data: {
   if (!response.ok) throw new Error('Failed to create discussion')
   return response.json()
 }
+
+export async function updateDiscussion(id: number, data: { note?: string; followUpDate?: string | null }) {
+  const response = await fetch(`${API_URL}/discussions/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!response.ok) throw new Error('Failed to update discussion')
+  return response.json()
+}
+
+export async function deleteDiscussion(id: number) {
+  const response = await fetch(`${API_URL}/discussions/${id}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) throw new Error('Failed to delete discussion')
+  return response.json()
+}

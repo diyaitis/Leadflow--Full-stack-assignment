@@ -6,9 +6,10 @@ import { X } from 'lucide-react'
 interface AddLeadDialogProps {
   isOpen: boolean
   onClose: () => void
+  onLeadAdded?: () => void
 }
 
-export function AddLeadDialog({ isOpen, onClose }: AddLeadDialogProps) {
+export function AddLeadDialog({ isOpen, onClose, onLeadAdded }: AddLeadDialogProps) {
   const [formData, setFormData] = useState({
     name: '',
     company: '',

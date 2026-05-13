@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Lead, updateLead, createDiscussion, useDiscussions } from '../hooks/useApi'
+import { Lead, updateLead, createDiscussion, useDiscussions, deleteDiscussion } from '../hooks/useApi'
 import { StatusBadge } from './StatusBadge'
 import { formatDate } from '../utils/date'
-import { X } from 'lucide-react'
+import { X, Trash2 } from 'lucide-react'
+import { ConfirmDialog } from './ConfirmDialog'
 
 interface TimelineDialogProps {
   lead: Lead | null
@@ -18,6 +19,8 @@ export function TimelineDialog({ lead, onClose }: TimelineDialogProps) {
   const [followUpDate, setFollowUpDate] = useState('')
   const [selectedStatus, setSelectedStatus] = useState<string>(lead.status)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [discussionToDelete, setDiscussionToDelete] = useState<number | null>(null)
+  const [isDeletingDiscussion, setIsDeletingDiscussion] = useState(false)
 
   const queryClient = useQueryClient()
 
@@ -55,6 +58,21 @@ export function TimelineDialog({ lead, onClose }: TimelineDialogProps) {
       console.error('Failed to update status:', error)
       alert('Failed to update status')
       setSelectedStatus(lead.status)
+    }
+  }
+
+  const handleDeleteDiscussion = async (discussionId: number) => {
+    setIsDeletingDiscussion(true)
+    try {
+      await deleteDiscussion(discussionId)
+      queryClient.invalidateQueries({ queryKey: ['discussions', lead.id] })
+      queryClient.invalidateQueries({ queryKey: ['leads'] })
+      setDiscussionToDelete(null)
+    } catch (error) {
+      console.error('Failed to delete discussion:', error)
+      alert('Failed to delete discussion')
+    } finally {
+      setIsDeletingDiscussion(false)
     }
   }
 
@@ -107,15 +125,24 @@ export function TimelineDialog({ lead, onClose }: TimelineDialogProps) {
           ) : discussions && discussions.length > 0 ? (
             <div className="space-y-4">
               {discussions.map((discussion, index) => (
-                <div key={discussion.id} className="flex gap-4">
+                <div key={discussion.id} className="flex gap-4 group">
                   <div className="flex flex-col items-center">
                     <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
                     {index < discussions.length - 1 && (
                       <div className="w-0.5 h-12 bg-gray-300 my-2"></div>
                     )}
                   </div>
-                  <div className="pb-4">
-                    <p className="text-sm text-gray-500">{formatDate(discussion.createdAt)}</p>
+                  <div className="pb-4 flex-1">
+                    <div className="flex justify-between items-start">
+                      <p className="text-sm text-gray-500">{formatDate(discussion.createdAt)}</p>
+                      <button
+                        onClick={() => setDiscussionToDelete(discussion.id)}
+                        className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded opacity-0 group-hover:opacity-100 transition-all"
+                        title="Delete discussion"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                     <p className="text-gray-900 mt-1">{discussion.note}</p>
                     {discussion.followUpDate && (
                       <p className="text-xs text-purple-600 mt-2">
@@ -161,6 +188,18 @@ export function TimelineDialog({ lead, onClose }: TimelineDialogProps) {
             </button>
           </div>
         </form>
+
+        <ConfirmDialog
+          isOpen={discussionToDelete !== null}
+          title="Delete Discussion"
+          message="Are you sure you want to delete this discussion? This action cannot be undone."
+          confirmText="Delete"
+          cancelText="Cancel"
+          isDangerous
+          isLoading={isDeletingDiscussion}
+          onConfirm={() => discussionToDelete !== null && handleDeleteDiscussion(discussionToDelete)}
+          onCancel={() => setDiscussionToDelete(null)}
+        />
       </div>
     </div>
   )

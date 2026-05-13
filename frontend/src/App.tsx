@@ -3,13 +3,15 @@ import { useLeads, Lead } from './hooks/useApi'
 import { LeadList } from './components/LeadList'
 import { TimelineDialog } from './components/TimelineDialog'
 import { AddLeadDialog } from './components/AddLeadDialog'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, BarChart3 } from 'lucide-react'
+import { useToast, ToastContainer } from './components/Toast'
 
 function App() {
   const [selectedStatus, setSelectedStatus] = useState<string>('')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null)
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const { toasts, addToast, removeToast } = useToast()
 
   const { data: allLeads = [], isLoading, refetch } = useLeads(selectedStatus, searchQuery)
 
@@ -68,6 +70,26 @@ function App() {
               </button>
             ))}
           </div>
+
+          {/* Statistics */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-600">Total Leads</p>
+              <p className="text-2xl font-bold text-blue-600">{allLeads.length}</p>
+            </div>
+            <div className="bg-green-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-600">Won</p>
+              <p className="text-2xl font-bold text-green-600">{allLeads.filter(l => l.status === 'Won').length}</p>
+            </div>
+            <div className="bg-purple-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-600">Qualified</p>
+              <p className="text-2xl font-bold text-purple-600">{allLeads.filter(l => l.status === 'Qualified').length}</p>
+            </div>
+            <div className="bg-red-50 p-4 rounded-lg">
+              <p className="text-sm text-gray-600">Overdue Follow-ups</p>
+              <p className="text-2xl font-bold text-red-600">{allLeads.filter(l => l.followUpDate && new Date(l.followUpDate) < new Date()).length}</p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -78,6 +100,10 @@ function App() {
           isLoading={isLoading}
           onLeadClick={handleLeadClick}
           selectedLead={selectedLead}
+          onLeadDeleted={() => {
+            addToast('Lead deleted successfully', 'success')
+            setSelectedLead(null)
+          }}
         />
       </div>
 
@@ -89,7 +115,11 @@ function App() {
       <AddLeadDialog
         isOpen={isAddDialogOpen}
         onClose={() => setIsAddDialogOpen(false)}
+        onLeadAdded={() => addToast('Lead added successfully', 'success')}
       />
+
+      {/* Toast Notifications */}
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   )
 }
